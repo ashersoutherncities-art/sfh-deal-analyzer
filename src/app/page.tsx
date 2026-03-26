@@ -1,100 +1,161 @@
-import Image from "next/image";
+'use client';
+
+import { useState, useMemo } from 'react';
+import { DealInputs } from '@/types/deal';
+import { calculateDeal, getDefaultInputs } from '@/lib/calculations';
+import PurchaseSection from '@/components/sections/PurchaseSection';
+import RehabSection from '@/components/sections/RehabSection';
+import FinancingSection from '@/components/sections/FinancingSection';
+import ValuationSection from '@/components/sections/ValuationSection';
+import RentalSection from '@/components/sections/RentalSection';
+import ReturnsSection from '@/components/sections/ReturnsSection';
+import SummaryDashboard from '@/components/sections/SummaryDashboard';
+
+const tabs = [
+  { id: 'summary', label: 'Summary', icon: '📊' },
+  { id: 'purchase', label: 'Purchase', icon: '🏠' },
+  { id: 'rehab', label: 'Rehab', icon: '🔨' },
+  { id: 'financing', label: 'Financing', icon: '💰' },
+  { id: 'valuation', label: 'Valuation', icon: '📈' },
+  { id: 'rental', label: 'Rental', icon: '🏘️' },
+  { id: 'returns', label: 'Returns', icon: '🎯' },
+] as const;
+
+type TabId = typeof tabs[number]['id'];
 
 export default function Home() {
-  return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="https://nextjs.org/icons/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+  const [activeTab, setActiveTab] = useState<TabId>('summary');
+  const [inputs, setInputs] = useState<DealInputs>(getDefaultInputs());
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="https://nextjs.org/icons/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  const results = useMemo(() => calculateDeal(inputs), [inputs]);
+
+  const updateInputs = <K extends keyof DealInputs>(section: K, data: DealInputs[K]) => {
+    setInputs((prev) => ({ ...prev, [section]: data }));
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <header className="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
+        <div className="max-w-5xl mx-auto px-4 py-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-xl font-bold text-gray-900">SFH Deal Analyzer</h1>
+              <p className="text-xs text-gray-500">Southern Cities Enterprises</p>
+            </div>
+            <button
+              onClick={() => {
+                if (confirm('Reset all inputs to defaults?')) {
+                  setInputs(getDefaultInputs());
+                }
+              }}
+              className="text-sm text-gray-500 hover:text-red-600 transition-colors no-print"
+            >
+              ↺ Reset
+            </button>
+          </div>
         </div>
+      </header>
+
+      {/* Tab Navigation */}
+      <nav className="bg-white border-b border-gray-200 sticky top-[57px] z-40 no-print">
+        <div className="max-w-5xl mx-auto px-4">
+          <div className="flex overflow-x-auto scrollbar-hide -mb-px">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-1.5 px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
+                  activeTab === tab.id
+                    ? 'border-blue-600 text-blue-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                <span>{tab.icon}</span>
+                <span className="hidden sm:inline">{tab.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </nav>
+
+      {/* Content */}
+      <main className="max-w-5xl mx-auto px-4 py-6">
+        {activeTab === 'summary' && (
+          <SummaryDashboard inputs={inputs} results={results} />
+        )}
+
+        {activeTab === 'purchase' && (
+          <PurchaseSection
+            data={inputs.purchase}
+            onChange={(data) => updateInputs('purchase', data)}
+            totalClosingCosts={results.totalClosingCosts}
+            totalLenderFees={results.totalLenderFees}
+            totalBrokerFees={results.totalBrokerFees}
+            totalPurchaseCost={results.totalPurchaseCost}
+          />
+        )}
+
+        {activeTab === 'rehab' && (
+          <RehabSection
+            data={inputs.rehab}
+            onChange={(data) => updateInputs('rehab', data)}
+            rehabHoldbackAmount={results.rehabHoldbackAmount}
+            totalRehabCost={results.totalRehabCost}
+          />
+        )}
+
+        {activeTab === 'financing' && (
+          <FinancingSection
+            hardMoney={inputs.hardMoney}
+            refinance={inputs.refinance}
+            onHardMoneyChange={(data) => updateInputs('hardMoney', data)}
+            onRefinanceChange={(data) => updateInputs('refinance', data)}
+            hardMoneyLoanAmount={results.hardMoneyLoanAmount}
+            hardMoneyPoints={results.hardMoneyPoints}
+            monthlyPayment={results.monthlyPayment}
+            totalInterestCost={results.totalInterestCost}
+            newLoanAmount={results.newLoanAmount}
+            cashOutAvailable={results.cashOutAvailable}
+            monthlyRefiPayment={results.monthlyRefiPayment}
+            refiBreakEvenMonths={results.refiBreakEvenMonths}
+          />
+        )}
+
+        {activeTab === 'valuation' && (
+          <ValuationSection
+            data={inputs.valuation}
+            onChange={(data) => updateInputs('valuation', data)}
+            effectiveARV={results.effectiveARV}
+            purchasePrice={inputs.purchase.purchasePrice}
+          />
+        )}
+
+        {activeTab === 'rental' && (
+          <RentalSection
+            data={inputs.rental}
+            onChange={(data) => updateInputs('rental', data)}
+            effectiveGrossIncome={results.effectiveGrossIncome}
+            totalOperatingExpenses={results.totalOperatingExpenses}
+            netMonthlyCashflow={results.netMonthlyCashflow}
+            annualNOI={results.annualNOI}
+          />
+        )}
+
+        {activeTab === 'returns' && (
+          <ReturnsSection
+            project={inputs.project}
+            onProjectChange={(data) => updateInputs('project', data)}
+            results={results}
+          />
+        )}
       </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
+
+      {/* Footer */}
+      <footer className="bg-white border-t border-gray-200 py-4 mt-8 no-print">
+        <div className="max-w-5xl mx-auto px-4 text-center text-xs text-gray-400">
+          SFH Deal Analyzer &copy; {new Date().getFullYear()} Southern Cities Enterprises
+        </div>
       </footer>
     </div>
   );
